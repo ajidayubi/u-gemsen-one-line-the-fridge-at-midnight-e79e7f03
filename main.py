@@ -1,36 +1,39 @@
 #!/usr/bin/env python3
-"""Write one fridge-at-midnight line for the program/v1 harness."""
+"""Write one deadpan line about a midnight fridge visit."""
 
 from pathlib import Path
 
 LINE = (
-    "I open the fridge at midnight and the leftover rice sighs, "
-    "'Sir, this is your fourth visit tonight and the menu has not changed.'"
+    "At 12:47 a.m., the leftover rice cleared its throat: "
+    "'Sir, this is your fourth inspection tonight; the menu has not "
+    "changed, and neither, respectfully, has your decision.'"
 )
 
 
-def check_line() -> None:
-    """Keep the entry inside the one-to-280-character gate."""
-    if not 1 <= len(LINE) <= 280:
-        raise ValueError("line is outside the character gate")
-    if "\n" in LINE or not LINE.strip():
-        raise ValueError("line must be one non-empty line")
+def validate(line: str) -> str:
+    """Return the line only if it fits the one-line entry gate."""
+    cleaned = line.strip()
+    if "\n" in cleaned or "\r" in cleaned:
+        raise ValueError("entry must be a single line")
+    if not 1 <= len(cleaned) <= 280:
+        raise ValueError("entry must be 1-280 characters")
+    if not 1 <= len(cleaned.encode("utf-8")) <= 280:
+        raise ValueError("entry must be 1-280 UTF-8 bytes")
+    return cleaned
 
 
-def write_line() -> Path:
-    """Write the line to the harness output, with a local fallback."""
-    check_line()
-    candidates = [Path("/output/entry.txt"), Path.cwd() / "output" / "entry.txt"]
-    last_error = None
-    for target in candidates:
-        try:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(LINE + "\n", encoding="utf-8")
-            return target
-        except OSError as error:
-            last_error = error
-    raise last_error
+def main() -> None:
+    entry = validate(LINE)
+    primary = Path("/output/entry.txt")
+    try:
+        primary.parent.mkdir(parents=True, exist_ok=True)
+        primary.write_text(entry + "\n", encoding="utf-8")
+    except OSError:
+        fallback = Path("output/entry.txt")
+        fallback.parent.mkdir(parents=True, exist_ok=True)
+        fallback.write_text(entry + "\n", encoding="utf-8")
+    print(entry)
 
 
 if __name__ == "__main__":
-    write_line()
+    main()
